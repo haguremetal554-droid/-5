@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>パチンコかんたん判定</title>
+<style>
+:root{--bg:#0f1117;--card:#191c24;--line:#2b3040;--text:#f3f5fb;--muted:#aeb6c8;--green:#4ade80;--yellow:#fde047;--red:#fb7185}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(180deg,#10131c,#0b0c10);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Yu Gothic",sans-serif}
+.app{max-width:760px;margin:0 auto;padding:16px}.hero{padding:18px 4px 10px}.badge{display:inline-block;padding:6px 10px;border-radius:999px;background:#263044;color:#dbeafe;font-weight:800;font-size:13px}
+h1{font-size:30px;margin:12px 0 8px;line-height:1.15}h2{font-size:20px;margin:0 0 8px}h3{margin:0 0 5px;font-size:21px}p{color:var(--muted);line-height:1.6}
+.card{background:rgba(25,28,36,.96);border:1px solid var(--line);border-radius:22px;padding:18px;margin:14px 0;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+.help{margin-top:0;font-size:14px}.choices{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.choice{border:1px solid var(--line);background:#10131b;color:var(--text);border-radius:16px;padding:15px 10px;font-size:16px;font-weight:900}
+.choice.active{background:#e8eefc;color:#111827;border-color:#e8eefc}.form{display:grid;gap:13px}label{display:grid;gap:7px;font-weight:900;color:#dce2ee}
+input,select{width:100%;border:1px solid #374052;background:#0f1117;color:#fff;border-radius:15px;padding:14px;font-size:18px}
+label span{font-weight:600;color:var(--muted);font-size:13px;line-height:1.45}button{border:none;border-radius:999px;padding:14px 18px;font-weight:1000;font-size:16px;cursor:pointer}
+.primary{width:100%;margin-top:16px;background:#f8fafc;color:#0f172a;font-size:18px}.secondary{background:#293244;color:#eef2ff}.danger{background:#4a2028;color:#ffd7df}
+.result{display:flex;gap:14px;align-items:center;padding:16px;border-radius:18px;border:1px solid var(--line);background:#10131b}
+.signal{width:64px;height:64px;display:grid;place-items:center;border-radius:18px;font-size:36px;font-weight:1000;background:#272b35}
+.result.green .signal{background:rgba(74,222,128,.18);color:var(--green)}.result.yellow .signal{background:rgba(253,224,71,.18);color:var(--yellow)}.result.red .signal{background:rgba(251,113,133,.18);color:var(--red)}.result.neutral .signal{background:#272b35;color:#cbd5e1}
+.advice{margin:14px 0;display:grid;gap:10px}.adviceItem{padding:12px;border-radius:14px;background:#11141d;border:1px solid #2b3040;line-height:1.55}
+.details{background:#11141d;border:1px solid #2b3040;border-radius:15px;padding:12px 14px;margin:12px 0}summary{font-weight:900;cursor:pointer}#detailText{color:#cbd5e1;line-height:1.7;margin-top:10px}
+.rowButtons{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0}.historyItem{border-top:1px solid #2b3040;padding:13px 0}.historyItem b{display:block;margin-bottom:4px}
+.historyItem .tag{display:inline-block;padding:4px 8px;border-radius:999px;font-size:12px;font-weight:900;margin-right:6px}.tag.green{background:rgba(74,222,128,.16);color:var(--green)}.tag.yellow{background:rgba(253,224,71,.16);color:var(--yellow)}.tag.red{background:rgba(251,113,133,.16);color:var(--red)}
+.muted{color:var(--muted);font-size:13px;line-height:1.5}.guideGrid{display:grid;gap:10px}.guideGrid div{padding:12px;border-radius:15px;background:#11141d;border:1px solid #2b3040}.guideGrid b{display:block;margin-bottom:5px}.guideGrid span{color:var(--muted);font-size:14px}.note{font-size:13px;margin-bottom:0}
+@media(max-width:520px){h1{font-size:26px}.choices{grid-template-columns:1fr}.result{align-items:flex-start}.signal{width:56px;height:56px;font-size:31px}}
+</style>
+</head>
+<body>
+<main class="app">
+<header class="hero"><div class="badge">パチンコ版</div><h1>パチンコかんたん判定</h1><p>初心者向け。今この台を「打つ / 様子見 / やめ」でざっくり判定。</p></header>
+
+<section class="card"><h2>1. 台タイプ</h2><p class="help">わからなければ大当たり確率に近いものを選んでOK。</p>
+<div class="choices">
+<button class="choice active" data-value="319">ミドル 1/319</button>
+<button class="choice" data-value="199">ライト 1/199</button>
+<button class="choice" data-value="99">甘デジ 1/99</button>
+<button class="choice" data-value="399">スマパチ 1/399</button>
+</div></section>
+
+<section class="card"><h2>2. 今の状況を入力</h2><div class="form">
+<label>店名・メモ<input id="shop" placeholder="例：ジャラン平塚 エヴァ角台"></label>
+<label>1,000円で何回回った？<input id="kaiten" inputmode="decimal" type="number" step="0.1" min="0" placeholder="例：17.5"><span>一番大事。パチンコはまず回転率。</span></label>
+<label>何千円分チェックした？<input id="sampleK" inputmode="numeric" type="number" min="1" placeholder="例：5"><span>例：5千円なら「5」。多いほど信用度アップ。</span></label>
+<label>交換率<input id="rate" inputmode="decimal" type="number" step="0.1" min="0" placeholder="例：3.57"><span>わからなければ空欄OK。等価なら4.0。</span></label>
+<label>持ち玉？<select id="mochidama"><option value="cash">現金投資中</option><option value="ball">持ち玉で打ってる</option></select><span>持ち玉の方が少し有利。</span></label>
+<label>今日の当たり後から何回転？<input id="currentGame" inputmode="numeric" type="number" min="0" placeholder="例：240"><span>遊タイム機以外は基本そこまで重要じゃない。</span></label>
+<label>釘・ステージの感触<select id="kugi"><option value="unknown">わからない</option><option value="bad">玉がこぼれる/回らない感じ</option><option value="normal">普通</option><option value="good">ヘソ広め/ステージ良い感じ</option></select></label>
+</div><button id="judge" class="primary">判定する</button></section>
+
+<section class="card resultCard"><h2>3. 判定</h2><div id="resultBox" class="result neutral"><div class="signal">—</div><div><h3>まだ判定していません</h3><p>入力して「判定する」を押してクレメンス。</p></div></div><div id="beginnerAdvice" class="advice"></div><details class="details"><summary>もう少し詳しく見る</summary><div id="detailText"></div></details><button id="save" class="secondary">この判定を保存</button></section>
+
+<section class="card"><h2>履歴</h2><p class="help">店・機種・回転率を見返す用。</p><div class="rowButtons"><button id="exportCsv" class="secondary">CSV出力</button><button id="clearHistory" class="danger">履歴削除</button></div><div id="history"></div></section>
+
+<section class="card"><h2>超ざっくり見方</h2><div class="guideGrid">
+<div><b>🟢 打つ価値あり</b><span>回転率に根拠あり。投資上限は決める。</span></div>
+<div><b>🟡 様子見</b><span>微妙。追加で少し回して確認。</span></div>
+<div><b>🔴 やめ推奨</b><span>回らない。雰囲気で追うと危険。</span></div>
+</div><p class="note">※勝ちを保証するものではありません。パチンコは短期では普通に荒れます。</p></section>
+</main>
+
+<script>
+const $=id=>document.getElementById(id);let spec=319,last=null;
+document.querySelectorAll(".choice").forEach(btn=>{btn.addEventListener("click",()=>{document.querySelectorAll(".choice").forEach(b=>b.classList.remove("active"));btn.classList.add("active");spec=Number(btn.dataset.value);});});
+function n(id){return Number($(id).value||0)}function v(id){return $(id).value}function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function specName(x){return {319:"ミドル1/319",199:"ライト1/199",99:"甘デジ1/99",399:"スマパチ1/399"}[x]||`1/${x}`}
+function baseBorder(spec, rate){
+  // 初心者用の超ざっくり目安。正確な機種ボーダーではない。
+  let b = 18.0;
+  if(spec===399) b = 17.5;
+  if(spec===319) b = 18.0;
+  if(spec===199) b = 18.5;
+  if(spec===99) b = 19.0;
+  if(rate && rate < 4.0){
+    b += (4.0-rate)*1.8; // 非等価は現金なら必要回転数を上げる
+  }
+  return Math.round(b*10)/10;
+}
+function judge(){
+  const shop=v("shop"), kaiten=n("kaiten"), sampleK=n("sampleK")||1, rate=n("rate")||4.0, mochidama=v("mochidama"), currentGame=n("currentGame"), kugi=v("kugi");
+  let border=baseBorder(spec,rate);
+  if(mochidama==="ball") border-=0.8;
+  border=Math.round(border*10)/10;
+  const plus=kaiten-border;
+  let score=0,reasons=[],warnings=[],detail=[];
+  if(!kaiten){warnings.push("1,000円あたりの回転数が未入力。ここが一番大事。");score-=50}
+  else{
+    if(plus>=2.0){score+=55;reasons.push(`回転率が目安より約${plus.toFixed(1)}回上。かなり良い材料。`)}
+    else if(plus>=0.5){score+=30;reasons.push(`回転率が目安より少し上。打つ候補にはなる。`)}
+    else if(plus>=-0.7){score+=8;reasons.push("回転率はほぼボーダー付近。勝負台とまでは言いにくい。")}
+    else if(plus>=-2.0){score-=18;warnings.push(`目安より約${Math.abs(plus).toFixed(1)}回足りない。追いすぎ注意。`)}
+    else{score-=40;warnings.push(`目安より約${Math.abs(plus).toFixed(1)}回以上足りない。基本やめ推奨。`)}
+  }
+  if(sampleK>=10){score+=8;reasons.push("1万円以上チェックしているので、回転率の信頼度は少し高め。")}
+  else if(sampleK<=2){score-=8;warnings.push("試し打ち金額が少ない。最初のムラだけで判断している可能性あり。")}
+  if(mochidama==="ball"){score+=10;reasons.push("持ち玉遊技なので、現金投資より少し有利。")}
+  else if(rate<4.0){score-=8;warnings.push("非等価で現金投資中。ボーダーより多く回らないと厳しい。")}
+  if(kugi==="good"){score+=10;reasons.push("釘・ステージの感触が良い。プラス材料。")}
+  if(kugi==="bad"){score-=12;warnings.push("玉がこぼれる/回らない感触あり。マイナス材料。")}
+  if(currentGame>=700 && spec>=319){reasons.push("かなりハマっているが、遊タイムなしならハマり自体は期待値になりにくい。")}
+  detail.push(`今回のざっくり目安ボーダー：約${border}回/1k`);
+  detail.push(`入力した回転率：${kaiten||0}回/1k`);
+  detail.push("パチンコは『当たりそう』より『回るか』が大事。");
+  detail.push("初心者ルール：1kあたり回転数が目安より2回以上低い台は深追いしない。");
+
+  let color,mark,title,simple;
+  if(score>=45){color="green";mark="🟢";title="打つ価値あり";simple="回転率に根拠あり。ただし投資上限は決める。"}
+  else if(score>=10){color="yellow";mark="🟡";title="様子見";simple="悪くはないが強くもない。少額で追加確認。"}
+  else{color="red";mark="🔴";title="やめ推奨";simple="回転率や条件が弱い。別台を探した方がいい。"}
+  $("resultBox").className=`result ${color}`;$("resultBox").innerHTML=`<div class="signal">${mark}</div><div><h3>${title}</h3><p>${simple}</p></div>`;
+  const main=[];if(reasons.length)main.push(...reasons.slice(0,3));if(warnings.length)main.push(...warnings.slice(0,3));$("beginnerAdvice").innerHTML=main.map(x=>`<div class="adviceItem">${esc(x)}</div>`).join("");
+  let lines=[];lines.push(`判定スコア：${score}点`);lines.push(...detail);lines.push("軍資金ルール：最初に決めた上限を超えたら、黄色でも撤退。");$("detailText").innerHTML=lines.map(x=>`<p>・${esc(x)}</p>`).join("");
+  last={time:new Date().toLocaleString("ja-JP"),spec:specName(spec),shop,kaiten,sampleK,rate,mochidama:mochidama==="ball"?"持ち玉":"現金",currentGame,kugi:$("kugi").selectedOptions[0].text,title,color,score,simple,border};
+}
+function hist(){return JSON.parse(localStorage.getItem("pachiEasyHistory")||"[]")}function saveHist(h){localStorage.setItem("pachiEasyHistory",JSON.stringify(h))}
+function renderHistory(){const h=hist();if(!h.length){$("history").innerHTML=`<p class="muted">まだ履歴はありません。</p>`;return}$("history").innerHTML=h.slice().reverse().map(x=>`<div class="historyItem"><span class="tag ${x.color}">${esc(x.title)}</span><b>${esc(x.time)} ${esc(x.spec)} ${esc(x.shop)}</b><div class="muted">回転率:${x.kaiten}/1k / 目安:${x.border}/1k / ${x.mochidama} / 交換率:${x.rate}</div><div class="muted">スコア:${x.score} / ${esc(x.simple)}</div></div>`).join("")}
+function saveCurrent(){if(!last)judge();const h=hist();h.push(last);saveHist(h);renderHistory()}
+function exportCsv(){const h=hist();if(!h.length){alert("履歴がありません");return}const rows=[["time","spec","shop","kaiten_per_1k","sample_k","rate","mochidama","currentGame","kugi","judge","score","border","memo"],...h.map(x=>[x.time,x.spec,x.shop,x.kaiten,x.sampleK,x.rate,x.mochidama,x.currentGame,x.kugi,x.title,x.score,x.border,x.simple])];const csv=rows.map(r=>r.map(v=>`"${String(v??"").replaceAll('"','""')}"`).join(",")).join("\n");const blob=new Blob([csv],{type:"text/csv;charset=utf-8"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="pachinko_history.csv";a.click();URL.revokeObjectURL(url)}
+$("judge").addEventListener("click",judge);$("save").addEventListener("click",saveCurrent);$("exportCsv").addEventListener("click",exportCsv);$("clearHistory").addEventListener("click",()=>{if(confirm("履歴を削除しますか？")){localStorage.removeItem("pachiEasyHistory");renderHistory()}});renderHistory();
+</script>
+</body>
+</html>
